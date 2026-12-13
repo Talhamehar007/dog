@@ -3,12 +3,17 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="Dog"
-APP_BUNDLE="$ROOT_DIR/dist/${APP_NAME}.app"
+VERSION="$(sed -nE 's/^version = "([^"]+)"/\1/p' "$ROOT_DIR/Cargo.toml" | head -n 1)"
+ARCH="$(uname -m)"
+DIST_DIR="$ROOT_DIR/dist"
+RELEASE_DIR="$DIST_DIR/release"
+APP_BUNDLE="$DIST_DIR/${APP_NAME}.app"
 CONTENTS="$APP_BUNDLE/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
 RES_DIR="$CONTENTS/Resources"
+LOGO_PNG="$ROOT_DIR/assets/logo.png"
 
-echo "==> Building release binary..."
+echo "==> Building ${APP_NAME} v${VERSION} (${ARCH}) release binary..."
 cd "$ROOT_DIR"
 cargo build --release
 
@@ -19,112 +24,32 @@ if [[ ! -f "$BIN_PATH" ]]; then
 fi
 
 echo "==> Creating ${APP_NAME}.app bundle..."
-rm -rf "$APP_BUNDLE"
-mkdir -p "$MACOS_DIR" "$RES_DIR"
+rm -rf "$APP_BUNDLE" "$RELEASE_DIR"
+mkdir -p "$MACOS_DIR" "$RES_DIR" "$RELEASE_DIR"
 cp "$BIN_PATH" "$MACOS_DIR/dog"
 chmod +x "$MACOS_DIR/dog"
 
-# Generate minimalist crisp app icon (.icns) via Python + iconutil (no external deps)
-ICONSET_DIR="$ROOT_DIR/dist/Dog.iconset"
+# Generate multi-resolution Dog.icns from assets/logo.png
+ICONSET_DIR="$DIST_DIR/Dog.iconset"
 rm -rf "$ICONSET_DIR"
 mkdir -p "$ICONSET_DIR"
 
-python3 - "$ICONSET_DIR" <<'PY'
-import math, os, struct, sys, zlib
-
-out_dir = sys.argv[1]
-
-def write_png(path, w, h, pixels):
-    def chunk(tag, data):
-        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", zlib.crc32(tag + data) & 0xffffffff)
-    raw = bytearray()
-    for y in range(h):
-        raw.append(0)
-        raw.extend(pixels[y * w * 4 : (y + 1) * w * 4])
-    ihdr = struct.pack("!IIBBBBB", w, h, 8, 6, 0, 0, 0)
-    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(raw), 9)) + chunk(b"IEND", b"")
-    with open(path, "wb") as f:
-        f.write(png)
-
-def sd_rounded_rect(x, y, bx, by, r):
-    qx = abs(x) - bx + r
-    qy = abs(y) - by + r
-    return math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
-
-def sd_segment(px, py, ax, ay, bx, by):
-    pax, pay = px - ax, py - ay
-    bax, bay = bx - ax, by - ay
-    h = max(0.0, min(1.0, (pax * bax + pay * bay) / (bax * bax + bay * bay + 1e-12)))
-    return math.hypot(pax - bax * h, pay - bay * h)
-
-def render_icon(size):
-    buf = bytearray(size * size * 4)
-    for py in range(size):
-        ny = (py + 0.5) / size * 2.0 - 1.0
-        for px in range(size):
-            nx = (px + 0.5) / size * 2.0 - 1.0
-            d_box = sd_rounded_rect(nx, ny, 0.86, 0.86, 0.36)
-            aa = 2.0 / size
-            alpha = max(0.0, min(1.0, 0.5 - d_box / aa))
-            if alpha <= 0.0:
-                continue
-
-            # Subtle vertical warm-obsidian gradient
-            t = (ny + 1.0) * 0.5
-            r = 0x1a * (1.0 - t) + 0x10 * t
-            g = 0x1e * (1.0 - t) + 0x12 * t
-            b = 0x26 * (1.0 - t) + 0x17 * t
-
-            # Subtle inner border ring
-            ring = max(0.0, min(1.0, 1.0 - abs(d_box + 0.03) / (0.015 + aa)))
-            r = r * (1.0 - 0.18 * ring) + 0xdc * (0.18 * ring)
-            g = g * (1.0 - 0.18 * ring) + 0xa2 * (0.18 * ring)
-            b = b * (1.0 - 0.18 * ring) + 0x5c * (0.18 * ring)
-
-            # Geometric minimalist Dog ear + prompt mark (`>_` + playful canine ears silhouette)
-            stroke = 0.075
-            d1 = sd_segment(nx, ny, -0.44, -0.26, -0.10, 0.04)
-            d2 = sd_segment(nx, ny, -0.10, 0.04, -0.44, 0.34)
-            d3 = sd_segment(nx, ny, 0.06, 0.34, 0.48, 0.34)
-            # Small ear-accent chevron top-right
-            d4 = sd_segment(nx, ny, 0.12, -0.14, 0.28, -0.36)
-            d5 = sd_segment(nx, ny, 0.28, -0.36, 0.44, -0.14)
-            d_glyph = min(d1, d2, d3, d4, d5) - stroke
-            g_cov = max(0.0, min(1.0, 0.5 - d_glyph / aa))
-
-            if g_cov > 0.0:
-                # Warm amber foreground
-                r = r * (1.0 - g_cov) + 0xe5 * g_cov
-                g = g * (1.0 - g_cov) + 0xa8 * g_cov
-                b = b * (1.0 - g_cov) + 0x5c * g_cov
-
-            idx = (py * size + px) * 4
-            buf[idx] = int(max(0, min(255, r)))
-            buf[idx + 1] = int(max(0, min(255, g)))
-            buf[idx + 2] = int(max(0, min(255, b)))
-            buf[idx + 3] = int(max(0, min(255, alpha * 255.0)))
-    return buf
-
-sizes = [
-    ("icon_16x16.png", 16),
-    ("icon_16x16@2x.png", 32),
-    ("icon_32x32.png", 32),
-    ("icon_32x32@2x.png", 64),
-    ("icon_128x128.png", 128),
-    ("icon_128x128@2x.png", 256),
-    ("icon_256x256.png", 256),
-    ("icon_256x256@2x.png", 512),
-]
-for name, sz in sizes:
-    write_png(os.path.join(out_dir, name), sz, sz, render_icon(sz))
-PY
-
-if command -v iconutil >/dev/null 2>&1; then
+if [[ -f "$LOGO_PNG" ]] && command -v sips >/dev/null 2>&1 && command -v iconutil >/dev/null 2>&1; then
+    sips -z 16 16     "$LOGO_PNG" --out "$ICONSET_DIR/icon_16x16.png"      >/dev/null
+    sips -z 32 32     "$LOGO_PNG" --out "$ICONSET_DIR/icon_16x16@2x.png"   >/dev/null
+    sips -z 32 32     "$LOGO_PNG" --out "$ICONSET_DIR/icon_32x32.png"      >/dev/null
+    sips -z 64 64     "$LOGO_PNG" --out "$ICONSET_DIR/icon_32x32@2x.png"   >/dev/null
+    sips -z 128 128   "$LOGO_PNG" --out "$ICONSET_DIR/icon_128x128.png"    >/dev/null
+    sips -z 256 256   "$LOGO_PNG" --out "$ICONSET_DIR/icon_128x128@2x.png" >/dev/null
+    sips -z 256 256   "$LOGO_PNG" --out "$ICONSET_DIR/icon_256x256.png"    >/dev/null
+    sips -z 512 512   "$LOGO_PNG" --out "$ICONSET_DIR/icon_256x256@2x.png" >/dev/null
+    sips -z 512 512   "$LOGO_PNG" --out "$ICONSET_DIR/icon_512x512.png"    >/dev/null
+    sips -z 1024 1024 "$LOGO_PNG" --out "$ICONSET_DIR/icon_512x512@2x.png" >/dev/null
     iconutil -c icns "$ICONSET_DIR" -o "$RES_DIR/Dog.icns"
 fi
 rm -rf "$ICONSET_DIR"
 
-cat > "$CONTENTS/Info.plist" <<'PLIST'
+cat > "$CONTENTS/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -136,7 +61,7 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
     <key>CFBundleIconFile</key>
     <string>Dog.icns</string>
     <key>CFBundleIdentifier</key>
-    <string>com.abu.dog</string>
+    <string>com.talhamehar007.dog</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
@@ -146,9 +71,11 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>0.1.0</string>
+    <string>${VERSION}</string>
     <key>CFBundleVersion</key>
-    <string>1</string>
+    <string>${VERSION}</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>CFBundleDocumentTypes</key>
@@ -177,10 +104,53 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+# Ad-hoc sign the app bundle so macOS Gatekeeper / local launch stays clean
+if command -v codesign >/dev/null 2>&1; then
+    codesign --force --deep --sign - "$APP_BUNDLE" >/dev/null 2>&1 || true
+fi
+
+echo "==> Packaging release artifacts for v${VERSION}..."
+
+# 1. macOS .app.zip (preserving macOS resource forks & permissions)
+APP_ZIP="$RELEASE_DIR/Dog-${VERSION}-macos-${ARCH}.app.zip"
+ditto -c -k --sequesterRsrc --keepParent "$APP_BUNDLE" "$APP_ZIP"
+
+# 2. macOS .dmg installer (Dog.app + /Applications symlink)
+DMG_STAGE="$DIST_DIR/dmg-stage"
+DMG_PATH="$RELEASE_DIR/Dog-${VERSION}-macos-${ARCH}.dmg"
+rm -rf "$DMG_STAGE" "$DMG_PATH"
+mkdir -p "$DMG_STAGE"
+cp -R "$APP_BUNDLE" "$DMG_STAGE/Dog.app"
+ln -s /Applications "$DMG_STAGE/Applications"
+hdiutil create -volname "Dog ${VERSION}" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH" >/dev/null
+rm -rf "$DMG_STAGE"
+
+# 3. Standalone CLI tarball
+TARGET_TRIPLE="${ARCH}-apple-darwin"
+[[ "$ARCH" == "arm64" ]] && TARGET_TRIPLE="aarch64-apple-darwin"
+CLI_STAGE="$DIST_DIR/dog-${VERSION}-${TARGET_TRIPLE}"
+CLI_TAR="$RELEASE_DIR/dog-${VERSION}-${TARGET_TRIPLE}.tar.gz"
+rm -rf "$CLI_STAGE" "$CLI_TAR"
+mkdir -p "$CLI_STAGE"
+cp "$BIN_PATH" "$CLI_STAGE/dog"
+cp "$ROOT_DIR/README.md" "$ROOT_DIR/LICENSE" "$CLI_STAGE/"
+tar -czf "$CLI_TAR" -C "$DIST_DIR" "dog-${VERSION}-${TARGET_TRIPLE}"
+rm -rf "$CLI_STAGE"
+
+# 4. SHA-256 Checksums
+(
+    cd "$RELEASE_DIR"
+    shasum -a 256 \
+        "Dog-${VERSION}-macos-${ARCH}.dmg" \
+        "Dog-${VERSION}-macos-${ARCH}.app.zip" \
+        "dog-${VERSION}-${TARGET_TRIPLE}.tar.gz" \
+        > SHA256SUMS.txt
+)
+
+# Refresh local CLI symlink
 mkdir -p "$HOME/.local/bin"
 ln -sf "$BIN_PATH" "$HOME/.local/bin/dog"
 
-echo "==> Done!"
-echo "    Binary:  $BIN_PATH"
-echo "    App:     $APP_BUNDLE"
-echo "    CLI:     $HOME/.local/bin/dog"
+echo "==> Release packaging complete:"
+ls -lh "$RELEASE_DIR"
+cat "$RELEASE_DIR/SHA256SUMS.txt"

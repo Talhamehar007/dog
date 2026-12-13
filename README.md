@@ -1,12 +1,20 @@
-# Dog
+<p align="center">
+  <img src="assets/logo.png" width="128" height="128" alt="Dog app logo" />
+</p>
 
-**`cat` is for CLI. `dog` is for GUI.**
+<h1 align="center">Dog</h1>
 
-A fast, ultra-lightweight, native Rust GUI source code viewer and editor — built for instantly inspecting and editing any source file without the RAM, disk, or startup overhead of Electron or VS Code.
+<p align="center">
+  <strong><code>cat</code> is for CLI. <code>dog</code> is for GUI.</strong><br/>
+  A fast, ultra-lightweight, native Rust GUI source code viewer and editor — built for instantly inspecting and editing any source file without Electron or VS Code overhead.
+</p>
 
-[![Rust](https://img.shields.io/badge/Rust-2021-orange.svg)](https://www.rust-lang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Languages](https://img.shields.io/badge/Syntax-150%2B%20Languages-brightgreen.svg)](#supported-languages)
+<p align="center">
+  <a href="https://github.com/Talhamehar007/dog/releases"><img src="https://img.shields.io/github/v/release/Talhamehar007/dog?style=flat-square&color=dca25c" alt="Latest Release" /></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2021-orange.svg?style=flat-square" alt="Rust" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License: MIT" /></a>
+  <a href="#supported-languages"><img src="https://img.shields.io/badge/Syntax-150%2B%20Languages-brightgreen.svg?style=flat-square" alt="150+ Languages" /></a>
+</p>
 
 ---
 
@@ -100,12 +108,25 @@ dog --theme light README.md
 
 ---
 
-## Installation & Building from Source
+## Download & Installation
 
-### Prerequisites
+### Prebuilt Releases (macOS Apple Silicon)
+
+Download the latest release from [**GitHub Releases**](https://github.com/Talhamehar007/dog/releases/latest):
+
+- **macOS Installer (`.dmg`)** — Drag `Dog.app` into `/Applications`.
+- **macOS App Archive (`.app.zip`)** — Unzip and launch `Dog.app`.
+- **Standalone CLI Binary (`.tar.gz`)** — Extract `dog` into your `$PATH` (e.g. `~/.local/bin/dog`).
+- **`SHA256SUMS.txt`** — Verify integrity with `shasum -a 256 -c SHA256SUMS.txt`.
+
+> **Note (macOS Gatekeeper):** Releases are currently ad-hoc signed. On first launch, right-click `Dog.app` → **Open**, or run `xattr -dr com.apple.quarantine /Applications/Dog.app`.
+
+### Building from Source
+
+#### Prerequisites
 - [Rust toolchain](https://rustup.rs/) (`rustc` + `cargo`, edition 2021)
 
-### Run or Install via Cargo
+#### Run or Install via Cargo
 
 ```bash
 git clone https://github.com/Talhamehar007/dog.git

@@ -1,6 +1,6 @@
 [package]
 name = "dog"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Dog — a lightweight native GUI source code viewer & editor (GUI counterpart to cat)"
 license = "MIT"
@@ -15,6 +15,7 @@ dirs = "6.0"
 eframe = { version = "0.31", default-features = true }
 egui = "0.31"
 ignore = "0.4"
+image = { version = "0.25", default-features = false, features = ["png"] }
 regex = "1.11"
 rfd = "0.15"
 serde = { version = "1.0", features = ["derive"] }

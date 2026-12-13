@@ -91,6 +91,7 @@ pub struct DogApp {
     // Periodic external change check & toast
     last_mtime_check: Instant,
     toast: Option<Toast>,
+    logo_tex: Option<egui::TextureHandle>,
 }
 
 impl DogApp {
@@ -103,6 +104,8 @@ impl DogApp {
         }
         let palette = Palette::for_theme(config.theme);
         palette.apply_to_egui(&cc.egui_ctx);
+
+        let logo_tex = load_logo_texture(&cc.egui_ctx);
 
         let syntax = SyntaxEngine::new();
         let mut sidebar = WorkspaceSidebar::new(config.show_hidden_files);
@@ -146,6 +149,7 @@ impl DogApp {
             force_quit: false,
             last_mtime_check: Instant::now(),
             toast: None,
+            logo_tex,
         };
 
         let resolved_lang = opts
@@ -834,6 +838,12 @@ impl DogApp {
                     }
 
                     // Brand mark
+                    if let Some(tex) = &self.logo_tex {
+                        ui.add(
+                            egui::Image::new(tex)
+                                .fit_to_exact_size(Vec2::splat(20.0)),
+                        );
+                    }
                     ui.label(
                         RichText::new("DOG")
                             .font(FontId::new(11.0, FontFamily::Monospace))
@@ -1543,18 +1553,32 @@ impl DogApp {
             ui.add_space(top_pad);
 
             // Minimalist geometric brand header
-            Frame::new()
-                .fill(p.accent_soft)
-                .corner_radius(CornerRadius::same(14))
-                .inner_margin(Margin::symmetric(16, 8))
-                .show(ui, |ui| {
-                    ui.label(
-                        RichText::new("DOG")
-                            .font(FontId::new(22.0, FontFamily::Monospace))
-                            .strong()
-                            .color(p.accent),
-                    );
-                });
+            if let Some(tex) = &self.logo_tex {
+                ui.add(
+                    egui::Image::new(tex)
+                        .fit_to_exact_size(Vec2::splat(84.0)),
+                );
+                ui.add_space(6.0);
+                ui.label(
+                    RichText::new("DOG")
+                        .font(FontId::new(20.0, FontFamily::Monospace))
+                        .strong()
+                        .color(p.accent),
+                );
+            } else {
+                Frame::new()
+                    .fill(p.accent_soft)
+                    .corner_radius(CornerRadius::same(14))
+                    .inner_margin(Margin::symmetric(16, 8))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new("DOG")
+                                .font(FontId::new(22.0, FontFamily::Monospace))
+                                .strong()
+                                .color(p.accent),
+                        );
+                    });
+            }
 
             ui.add_space(12.0);
             ui.label(
@@ -2545,4 +2569,16 @@ fn truncate_left(s: &str, max_chars: usize) -> String {
         let skip = count.saturating_sub(max_chars.saturating_sub(1));
         format!("…{}", s.chars().skip(skip).collect::<String>())
     }
+}
+
+fn load_logo_texture(ctx: &Context) -> Option<egui::TextureHandle> {
+    let bytes = include_bytes!("../assets/icon-128.png");
+    let img = image::load_from_memory(bytes).ok()?.into_rgba8();
+    let size = [img.width() as usize, img.height() as usize];
+    let color_image = egui::ColorImage::from_rgba_unmultiplied(size, img.as_raw());
+    Some(ctx.load_texture(
+        "dog_app_logo",
+        color_image,
+        egui::TextureOptions::LINEAR,
+    ))
 }
