@@ -1,0 +1,24 @@
+{
+  "schema": 2,
+  "file": "CHANGELOG.md",
+  "generated_at": "2026-12-13T08:08:35Z",
+  "totals": {
+    "entries": 1,
+    "commits": 1
+  },
+  "entries": [
+    {
+      "number": 1,
+      "title": "Initial implementation of Dog lightweight native Rust GUI source code viewer and editor",
+      "timestamp": "2026-12-13T08:04:23Z",
+      "agent": "Antigravity (agy)",
+      "model": "Gemini 4 Neon (High)",
+      "status": "committed",
+      "tier": "full",
+      "commits": [
+        "b75895b"
+      ],
+      "files": "12 files changed, +4982, -0"
+    }
+  ]
+}
