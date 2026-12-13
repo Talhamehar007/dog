@@ -3,11 +3,12 @@
 
 ## Table of Contents & Work Log Index
 
-- **Total Separate Work Sessions Logged:** 1
-- **Total Git Commits Created Across All Entries:** 1
+- **Total Separate Work Sessions Logged:** 2
+- **Total Git Commits Created Across All Entries:** 2
 
 | Entry # | Date & Time | Work / Change Title | Agent & Model | Commits Count & Hashes | Jump Link |
 | :---: | :---: | :--- | :--- | :--- | :---: |
+| Entry #2 | 2026-12-13T08:13:13Z | Add custom Dog logo, native icon integration, and v0.2.0 production release packaging | Antigravity (agy) (Gemini 4 Neon (High)) | 1 Commit (`c7ed556`) | [Jump to Entry #2](#entry-2) |
 | Entry #1 | 2026-12-13T08:04:23Z | Initial implementation of Dog lightweight native Rust GUI source code viewer and editor | Antigravity (agy) (Gemini 4 Neon (High)) | 0 | [Jump to Entry #1](#entry-1) |
 
 ---
@@ -110,5 +111,65 @@ Dog mirrors `cat`'s CLI ergonomics — supporting multiple file arguments, `path
   - `dog --version && dog --help` — Verified CLI argument parser output (`dog 0.1.0`).
   - Live GUI smoke test (`dog src/main.rs Cargo.toml`) — Verified clean native macOS window launch with multi-tab syntax rendering (`~124 MB` RSS including macOS OpenGL/GPU driver and full 150+ syntax set, zero panics or runtime errors).
 - **Breaking Changes / Side Effects:** Installs symlink `~/.local/bin/dog` pointing to the release binary and writes runtime user preferences to the standard OS config directory (`dog/config.json`) upon first save/exit.
+
+---
+
+<a id="entry-2"></a>
+## [Entry #2] 2026-12-13T08:13:13Z — Add custom Dog logo, native icon integration, and v0.2.0 production release packaging
+
+- **Date & Exact Timestamp:** `2026-12-13T08:13:13Z`
+- **Executed By Agent:** `Antigravity (agy)` | Model: `Gemini 4 Neon (High)`
+- **Category:** `Added`
+- **Status:** `committed`
+- **Tier:** `full`
+- **Commits Made in This Specific Work:** `1 Commit (`c7ed556`)`
+  - Commit `c7ed556` (`2026-12-13T08:13:13Z`): `feat(release): add custom Dog logo, native icon integration, and v0.2.0 production packaging`
+- **Files Touched Summary:** `8 files changed, 179 insertions(+), 133 deletions(-)`
+
+### 1. In-Depth Executive Summary of Work
+
+Created a custom brand logo for **Dog** (a geometric copper-amber Shiba Inu emblem with `<` and `>` code-bracket ear accents on an obsidian charcoal macOS superellipse squircle), embedded it throughout the native application and macOS app bundle, bumped the release version to **`0.2.0`** in lockstep across `Cargo.toml`, `Cargo.lock`, and `Info.plist`, and upgraded the macOS packaging pipeline to emit mainstream production release artifacts (`.dmg` installer, `.app.zip`, standalone CLI `.tar.gz`, and `SHA256SUMS.txt`).
+
+### 2. Exhaustive Change-by-Change & File Breakdown
+
+- **`assets/logo.png` & `assets/icon-128.png`** (binary assets added):
+  - **Functions / Classes / Symbols Modified:** Brand identity assets (`1024×1024` macOS squircle PNG with continuous superellipse alpha mask; `128×128` compact PNG `21 KB` for binary embedding).
+  - **Detailed Breakdown of Changes:** Generated high-resolution artwork via image synthesis and cropped cleanly into an Apple HIG superellipse squircle (`n=4.6`) with anti-aliased transparency.
+  - **Reason & Technical Impact:** Gives Dog a recognizable, cohesive identity across macOS Dock, Finder, DMG installer, in-app UI, and GitHub/Gitea repositories.
+
+- **`Cargo.toml` & `Cargo.lock`** (`+2 / -1`, `+2 / -1`):
+  - **Functions / Classes / Symbols Modified:** Package version (`0.1.0` → `0.2.0`) and `image` crate (`0.25`, `png` feature only, `default-features = false`).
+  - **Detailed Breakdown of Changes:** Synchronized crate version and lockfile, and exposed the already-present `image` crate for runtime PNG decoding of the embedded `128×128` icon.
+  - **Reason & Technical Impact:** Zero new crates added to the dependency graph while enabling native `IconData` and `egui::TextureHandle` loading.
+
+- **`src/main.rs`** (`+22 / -5`):
+  - **Functions / Classes / Symbols Modified:** `main`, `load_app_icon`.
+  - **Detailed Breakdown of Changes:** Embeds `assets/icon-128.png` via `include_bytes!` and attaches decoded RGBA bytes to `egui::ViewportBuilder::with_icon`.
+  - **Reason & Technical Impact:** Displays Dog's custom logo as the native window/Dock icon even when launched directly via CLI (`dog file.rs`).
+
+- **`src/app.rs`** (`+48 / -12`):
+  - **Functions / Classes / Symbols Modified:** `DogApp` (`logo_tex`, `new`, `render_top_bar`, `render_welcome_screen`), `load_logo_texture`.
+  - **Detailed Breakdown of Changes:** Uploads the embedded `128×128` icon once into a GPU `egui::TextureHandle` at startup and displays it at `20×20` next to the top-bar `DOG` label and `84×84` on the welcome screen.
+  - **Reason & Technical Impact:** Brings cohesive visual polish to the app chrome and empty state with negligible memory cost.
+
+- **`scripts/bundle_macos.sh`** (`+99 / -81`):
+  - **Functions / Classes / Symbols Modified:** Release build and packaging pipeline.
+  - **Detailed Breakdown of Changes:** Reads `VERSION` dynamically from `Cargo.toml`; renders all 10 macOS `.iconset` resolutions (`16×16` through `512×512@2x`) from `assets/logo.png` via `sips` + `iconutil` into `Dog.icns`; updates `CFBundleIdentifier`, `LSMinimumSystemVersion`, and `CFBundleShortVersionString`; ad-hoc signs `Dog.app` via `codesign`; builds `Dog-<ver>-macos-arm64.dmg` (with `/Applications` drag-install symlink via `hdiutil`), `Dog-<ver>-macos-arm64.app.zip` (via `ditto`), `dog-<ver>-aarch64-apple-darwin.tar.gz`, and `SHA256SUMS.txt`.
+  - **Reason & Technical Impact:** Produces repeatable, checksum-verified production release files ready for GitHub and Gitea Releases.
+
+- **`README.md`** (`+34 / -13`):
+  - **Functions / Classes / Symbols Modified:** Hero header and Download & Installation section.
+  - **Detailed Breakdown of Changes:** Added centered `assets/logo.png` hero graphic, GitHub latest-release badge, prebuilt macOS release download instructions (`.dmg`, `.app.zip`, CLI `.tar.gz`, `SHA256SUMS.txt`), and macOS Gatekeeper ad-hoc signing note.
+  - **Reason & Technical Impact:** Presents Dog cleanly for public visitors and explains direct binary installation alongside building from source.
+
+### 3. Verification & System Impact
+
+- **Tests & Commands Run:**
+  - `cargo test` — Passed 7/7 unit tests in `0.09s` with zero compiler warnings.
+  - `./scripts/bundle_macos.sh` — Compiled `dog 0.2.0` release binary, packaged `Dog-0.2.0-macos-arm64.dmg` (`6.2 MB`), `Dog-0.2.0-macos-arm64.app.zip` (`5.8 MB`), `dog-0.2.0-aarch64-apple-darwin.tar.gz` (`4.1 MB`), and `SHA256SUMS.txt`.
+  - `shasum -a 256 -c SHA256SUMS.txt` — All 3 release archives verified `OK`.
+  - `dog --version` — Reported `dog 0.2.0`.
+  - Live GUI smoke test (`dog` welcome screen) — Verified clean launch with embedded window icon and logo texture (`ALIVE v0.2.0`, zero panics).
+- **Breaking Changes / Side Effects:** None. Refreshes `~/.local/bin/dog` to `v0.2.0`.
 
 ---

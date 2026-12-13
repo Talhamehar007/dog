@@ -1,10 +1,10 @@
 {
   "schema": 2,
   "file": "CHANGELOG.md",
-  "generated_at": "2026-12-13T08:08:35Z",
+  "generated_at": "2026-12-13T08:13:13Z",
   "totals": {
-    "entries": 1,
-    "commits": 1
+    "entries": 2,
+    "commits": 2
   },
   "entries": [
     {
@@ -19,6 +19,19 @@
         "b75895b"
       ],
       "files": "12 files changed, +4982, -0"
+    },
+    {
+      "number": 2,
+      "title": "Add custom Dog logo, native icon integration, and v0.2.0 production release packaging",
+      "timestamp": "2026-12-13T08:13:13Z",
+      "agent": "Antigravity (agy)",
+      "model": "Gemini 4 Neon (High)",
+      "status": "committed",
+      "tier": "full",
+      "commits": [
+        "c7ed556"
+      ],
+      "files": "8 files changed, 179 insertions(+), 133 deletions(-)"
     }
   ]
 }
